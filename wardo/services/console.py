@@ -77,6 +77,8 @@ class Console:
         try:
             if cmd == "/open":
                 self.cmd_open(msg.chat_id, parts[1] if len(parts) > 1 else "")
+            elif cmd == "/queued":
+                self.cmd_queued(msg.chat_id)
             elif cmd == "/merged":
                 self.cmd_merged(msg.chat_id, parts[1] if len(parts) > 1 else "")
             elif cmd == "/closed":
@@ -99,6 +101,11 @@ class Console:
         for r in self.repos:
             header = f"<b>{r.repo}</b> — open PRs in watched paths created in the last {days} day(s):"
             self._stream_prs(chat_id, header, self.gh.open_prs(r.repo, cutoff), r)
+
+    def cmd_queued(self, chat_id: int) -> None:
+        for r in self.repos:
+            header = f"<b>{r.repo}</b> — PRs in watched paths currently in the merge queue:"
+            self._stream_prs(chat_id, header, self.gh.queued_prs(r.repo), r)
 
     def cmd_merged(self, chat_id: int, arg: str) -> None:
         days = _parse_days(arg)
@@ -175,6 +182,7 @@ class Console:
 
     def cmd_help(self, chat_id: int) -> None:
         lines = ["/open [days] — open PRs created in the last [days] days (default 1)",
+                 "/queued — PRs currently in the merge queue",
                  "/merged [days] — PRs merged in the last [days] days (default 1)",
                  "/closed [days] — PRs closed without merge in the last [days] days (default 1)",
                  "/check [pr url] — explain why a PR is shown or hidden",

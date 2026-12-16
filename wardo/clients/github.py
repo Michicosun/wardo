@@ -11,6 +11,7 @@ log = logging.getLogger("wardo.github")
 
 PR_FIELDS = """
       number title url createdAt updatedAt closedAt mergedAt
+      mergeQueueEntry { enqueuedAt }
       author { login }
       labels(first: 100) { nodes { name } }
       files(first: 100) { nodes { path } }
@@ -46,6 +47,7 @@ class PRInfo:
     updated_at: datetime.datetime
     closed_at: datetime.datetime | None
     merged_at: datetime.datetime | None
+    queued_at: datetime.datetime | None
     files: list[str]
     labels: list[str]
 
@@ -68,6 +70,7 @@ def _parse_pr(node: dict[str, Any]) -> PRInfo:
         updated_at=_parse_ts(node["updatedAt"]),
         closed_at=_parse_ts(node["closedAt"]) if node["closedAt"] else None,
         merged_at=_parse_ts(node["mergedAt"]) if node["mergedAt"] else None,
+        queued_at=_parse_ts(node["mergeQueueEntry"]["enqueuedAt"]) if node["mergeQueueEntry"] else None,
         files=[f["path"] for f in node["files"]["nodes"]],
         labels=[l["name"] for l in node["labels"]["nodes"]],
     )
@@ -116,6 +119,12 @@ class GitHub:
         q = f"repo:{repo} is:pr is:open created:>={_fmt_search_ts(cutoff)} sort:created-desc"
         for pr in self._search_prs(q):
             if pr.created_at >= cutoff:
+                yield pr
+
+    def queued_prs(self, repo: str, cutoff: datetime.datetime | None = None) -> Iterator[PRInfo]:
+        q = f"repo:{repo} is:pr is:queued sort:updated-desc"
+        for pr in self._search_prs(q):
+            if pr.queued_at and (cutoff is None or pr.queued_at >= cutoff):
                 yield pr
 
     def merged_prs(self, repo: str, cutoff: datetime.datetime, date_field: str = "merged") -> Iterator[PRInfo]:

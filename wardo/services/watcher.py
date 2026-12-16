@@ -31,6 +31,7 @@ class Watcher:
         self.boot = utils.now()
         self.since = {r.repo: self.boot for r in self.repos}
         self.notified_open: dict[str, dict] = {r.repo: {} for r in self.repos}
+        self.notified_queued: dict[str, dict] = {r.repo: {} for r in self.repos}
         self.notified_merged: dict[str, dict] = {r.repo: {} for r in self.repos}
         self.notified_closed: dict[str, dict] = {r.repo: {} for r in self.repos}
 
@@ -56,12 +57,14 @@ class Watcher:
             try:
                 cutoff = self.since[r.repo] - SINCE_SAFETY_MARGIN
                 self._notify(r, self.gh.open_prs(r.repo, cutoff), self.notified_open[r.repo], lambda pr: pr.created_at, "🔴 New")
+                self._notify(r, self.gh.queued_prs(r.repo, cutoff), self.notified_queued[r.repo], lambda pr: pr.queued_at, "🟡 Queued")
                 self._notify(r, self.gh.merged_prs(r.repo, cutoff, date_field="updated"), self.notified_merged[r.repo], lambda pr: pr.merged_at, "🟣 Merged")
                 self._notify(r, self.gh.closed_prs(r.repo, cutoff, date_field="updated"), self.notified_closed[r.repo], lambda pr: pr.closed_at, "🟢 Closed")
 
                 horizon = started - SINCE_SAFETY_MARGIN
                 self.since[r.repo] = started
                 self.notified_open[r.repo] = _prune(self.notified_open[r.repo], horizon)
+                self.notified_queued[r.repo] = _prune(self.notified_queued[r.repo], horizon)
                 self.notified_merged[r.repo] = _prune(self.notified_merged[r.repo], horizon)
                 self.notified_closed[r.repo] = _prune(self.notified_closed[r.repo], horizon)
                 log.info("updated %s", r.repo)
