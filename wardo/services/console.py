@@ -163,6 +163,7 @@ class Console:
         for r in self.repos:
             lines.append(f"<b>{r.repo}</b> (up to: {_format_ts(self.watcher_bot.since.get(r.repo))}):")
 
+            lines.append(f"  <b>merge queue:</b> {'watched' if r.merge_queue else 'not watched'}")
             lines.append("  <b>components:</b>")
             for component in r.components:
                 lines.append(f"    <b>{html.escape(component.name)}:</b>")

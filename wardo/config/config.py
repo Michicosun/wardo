@@ -15,6 +15,7 @@ class Repository:
     components: list[Component]
     title_filters: list[str]
     label_filters: list[str]
+    merge_queue: bool
 
 
 @dataclasses.dataclass
@@ -67,7 +68,8 @@ def load(path: str = "config.yaml") -> Config:
                                      components=[Component(name=name, paths=list(paths))
                                                  for name, paths in r["components"].items()],
                                      title_filters=list(r.get("title_filters", list())),
-                                     label_filters=list(r.get("label_filters", list())))
+                                     label_filters=list(r.get("label_filters", list())),
+                                     merge_queue=bool(r.get("merge_queue", True)))
                           for r in w["repositories"]],
         ),
     )
