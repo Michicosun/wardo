@@ -9,7 +9,7 @@ CFG = config.Config(
     telegram=config.TelegramConfig(token="y"),
     wardo=config.WardoConfig(poll_interval=5, stall_interval=50, check_interval=5, ping_schedule="0 9 * * *", allowed_user_id=42,
                              repositories=[config.Repository(repo="x/y", components=[config.Component(name="core", paths=["src/"])],
-                                                             title_filters=[], label_filters=[])]),
+                                                             title_filters=[], label_filters=[], merge_queue=True)]),
 )
 
 
@@ -38,7 +38,7 @@ def test_is_pr_matched(node):
                              components=[config.Component(name="core", paths=["src/", "QueryPlan"]),
                                          config.Component(name="cpp", paths=[r"\.cpp$"])],
                              title_filters=["^Backport", "Sync"],
-                             label_filters=["backport", r"^ci-"])
+                             label_filters=["backport", r"^ci-"], merge_queue=True)
 
     assert utils.is_pr_matched(node(files=["src/a.py"]), repo)
     assert utils.is_pr_matched(node(files=["lib/QueryPlan/opt.h"]), repo)
@@ -54,12 +54,12 @@ def test_is_pr_matched(node):
     assert utils.is_pr_matched(node(labels=["documentation"]), repo)
 
     bare = config.Repository(repo="x/y", components=[config.Component(name="core", paths=["src/"])],
-                             title_filters=[], label_filters=[])
+                             title_filters=[], label_filters=[], merge_queue=True)
     assert utils.is_pr_matched(node(title="Backport", labels=["pr-backport"]), bare)
 
     # globs work for paths; title/label filters are regex-only, so glob-style ones are inert
     globs = config.Repository(repo="x/y", components=[config.Component(name="keeper", paths=["*Coordination*"])],
-                              title_filters=["*WIP*"], label_filters=["pr-*-upstream"])
+                              title_filters=["*WIP*"], label_filters=["pr-*-upstream"], merge_queue=True)
     assert utils.is_pr_matched(node(files=["src/Coordination/KeeperStorage.cpp"]), globs)
     assert utils.is_pr_matched(node(files=["src/Coordination/K.cpp"], title="Some WIP change"), globs)
     assert utils.is_pr_matched(node(files=["src/Coordination/K.cpp"], labels=["pr-sync-upstream"]), globs)
@@ -90,6 +90,18 @@ def test_round_notifies_matched_pr_once(node, monkeypatch, method, extra, event)
 
     texts = [t for _, t in w.tg.sent]
     assert len(texts) == 1 and "pull/7" in texts[0] and event in texts[0]
+
+
+def test_round_skips_merge_queue_when_disabled(node, monkeypatch):
+    w = make_watcher(monkeypatch)
+    monkeypatch.setattr(w.repos[0], "merge_queue", False)
+    calls = []
+    w.gh.queued_prs = lambda repo, cutoff, **kwargs: calls.append(repo) or [node(number=7, queued="2026-07-10T00:30:00Z")]
+
+    w._round()
+
+    assert calls == [] and w.tg.sent == []
+    assert w.since["x/y"] == github._parse_ts("2026-07-10T01:00:00Z")
 
 
 def test_round_pads_cutoff_and_advances_since(monkeypatch):

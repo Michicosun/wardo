@@ -9,7 +9,7 @@ CFG = config.Config(
     telegram=config.TelegramConfig(token="y"),
     wardo=config.WardoConfig(poll_interval=5, stall_interval=50, check_interval=5, ping_schedule="0 9 * * *", allowed_user_id=42,
                              repositories=[config.Repository(repo="x/y", components=[config.Component(name="core", paths=["src/"])],
-                                                             title_filters=[], label_filters=[])]),
+                                                             title_filters=[], label_filters=[], merge_queue=True)]),
 )
 
 
@@ -66,16 +66,19 @@ def test_info(monkeypatch):
     assert "<b>last ping:</b> never" in text
     assert "<b>next ping:</b>" in text and "<b>next ping:</b> never" not in text
     assert "<b>x/y</b> (up to:" in text and "src/" in text
+    assert "<b>merge queue:</b> watched" in text
     assert "title filters:" not in text and "label filters:" not in text
 
     b.pinger_bot.last_ping = utils.now()
     monkeypatch.setattr(b.repos[0], "title_filters", ["^Backport"])
     monkeypatch.setattr(b.repos[0], "label_filters", ["pr-backport"])
+    monkeypatch.setattr(b.repos[0], "merge_queue", False)
     b.handle(msg(42, "/info"))
     text = b.tg.sent[1][1]
     assert "never" not in text and text.count("UTC") == 4
     assert "title filters:" in text and "^Backport" in text
     assert "label filters:" in text and "pr-backport" in text
+    assert "<b>merge queue:</b> not watched" in text
 
 
 def test_parse_days():
@@ -130,6 +133,14 @@ def test_queued(node):
     b.gh.queued_prs = lambda repo: []
     b.handle(msg(42, "/queued"))
     assert b.tg.sent[4][1] == "Nothing found"
+
+
+def test_queued_ignores_merge_queue_setting(node, monkeypatch):
+    b = make_bot()
+    monkeypatch.setattr(b.repos[0], "merge_queue", False)
+    b.gh.queued_prs = lambda repo: [node(queued="2026-07-10T00:30:00Z")]
+    b.handle(msg(42, "/queued"))
+    assert "https://github.com/x/y/pull/1" in b.tg.sent[1][1]
 
 
 def test_check(node):

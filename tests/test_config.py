@@ -22,6 +22,7 @@ wardo:
         - "^Backport"
       label_filters:
         - "pr-backport"
+      merge_queue: false
 """
 
 MINIMAL_YAML = """
@@ -57,7 +58,8 @@ def test_load(tmp_path):
                                                         components=[config.Component(name="core", paths=["src/"]),
                                                                     config.Component(name="docs", paths=["docs/"])],
                                                         title_filters=["^Backport"],
-                                                        label_filters=["pr-backport"])]
+                                                        label_filters=["pr-backport"],
+                                                        merge_queue=False)]
 
 
 def test_load_defaults(tmp_path):
@@ -69,4 +71,4 @@ def test_load_defaults(tmp_path):
     assert cfg.wardo.check_interval == 60
     assert cfg.wardo.repositories == [config.Repository(repo="x/y",
                                                         components=[config.Component(name="core", paths=["src/"])],
-                                                        title_filters=[], label_filters=[])]
+                                                        title_filters=[], label_filters=[], merge_queue=True)]

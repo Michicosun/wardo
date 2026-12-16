@@ -39,6 +39,7 @@ wardo:
         - "^Backport"
       label_filters:                            # optional: hide PRs with a matching label
         - "pr-backport"
+      merge_queue: false                        # optional: set to false to stop queued notifications (default true)
 ```
 
 ## Commands (owner only)

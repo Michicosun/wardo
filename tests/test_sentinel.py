@@ -9,9 +9,9 @@ CFG = config.Config(
     telegram=config.TelegramConfig(token="y"),
     wardo=config.WardoConfig(poll_interval=60, stall_interval=600, check_interval=60, ping_schedule="0 9 * * *", allowed_user_id=42,
                              repositories=[config.Repository(repo="x/y", components=[config.Component(name="core", paths=["src/"])],
-                                                             title_filters=[], label_filters=[]),
+                                                             title_filters=[], label_filters=[], merge_queue=True),
                                            config.Repository(repo="x/z", components=[config.Component(name="core", paths=["src/"])],
-                                                             title_filters=[], label_filters=[])]),
+                                                             title_filters=[], label_filters=[], merge_queue=True)]),
 )
 
 NOW = github._parse_ts("2026-07-10T12:00:00Z")
