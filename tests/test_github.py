@@ -25,6 +25,12 @@ CUTOFF = "2026-07-04T00:00:00Z"
       dict(number=1, created="2026-07-01T00:00:00Z")],
      [2, 4],
      "repo:x/y is:pr is:open created:>=2026-07-04T00:00:00+00:00 sort:created-desc"),
+    ("queued_prs",
+     [dict(number=3, queued="2026-07-05T00:00:00Z"),
+      dict(number=4),
+      dict(number=2, queued="2026-07-01T00:00:00Z")],
+     [3],
+     "repo:x/y is:pr is:queued sort:updated-desc"),
     ("merged_prs",
      [dict(number=3, merged="2026-07-05T00:00:00Z"),
       dict(number=5, merged="2026-07-10T00:00:00Z"),
@@ -45,6 +51,11 @@ def test_queries_filter_by_cutoff(node, method, prs, expected, query):
     assert gh.queries == [query]
 
 
+def test_queued_prs_without_cutoff_lists_whole_queue(node):
+    gh = FakeGH([node(number=3, queued="2026-07-05T00:00:00Z"), node(number=4), node(number=2, queued="2026-07-01T00:00:00Z")])
+    assert [pr.number for pr in gh.queued_prs("x/y")] == [3, 2]
+
+
 def test_date_field_overrides_search_qualifier():
     gh = FakeGH([])
     list(gh.merged_prs("x/y", github._parse_ts(CUTOFF), date_field="updated"))
@@ -58,6 +69,7 @@ def test_date_field_overrides_search_qualifier():
 RAW_PR = {
     "number": 7, "title": "T", "url": "https://github.com/x/y/pull/7",
     "createdAt": "2026-07-10T00:00:00Z", "updatedAt": "2026-07-10T01:00:00Z", "closedAt": None, "mergedAt": None,
+    "mergeQueueEntry": None,
     "author": None,
     "labels": {"nodes": [{"name": "pr-bugfix"}]},
     "files": {"nodes": [{"path": "src/a.py"}]},
@@ -69,8 +81,12 @@ def test_parse_pr():
     assert pr.number == 7
     assert pr.author == "ghost"
     assert pr.merged_at is None
+    assert pr.queued_at is None
     assert pr.files == ["src/a.py"]
     assert pr.labels == ["pr-bugfix"]
+
+    queued = github._parse_pr({**RAW_PR, "mergeQueueEntry": {"enqueuedAt": "2026-07-10T02:00:00Z"}})
+    assert queued.queued_at == github._parse_ts("2026-07-10T02:00:00Z")
 
 
 def test_pr_fetch():

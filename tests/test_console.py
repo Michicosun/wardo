@@ -50,7 +50,7 @@ def test_help_and_unknown_command():
     b = make_bot()
     b.handle(msg(42, "/help"))
     text = b.tg.sent[0][1]
-    assert "/open" in text and "/merged" in text and "/closed" in text and "/info" in text
+    assert "/open" in text and "/queued" in text and "/merged" in text and "/closed" in text and "/info" in text
     assert "x/y" not in text
 
     b.handle(msg(42, "hello"))
@@ -117,6 +117,19 @@ def test_merged_and_closed(node, cmd, method, phrase):
     assert (utils.now() - seen["cutoff"]).days == 7
     assert phrase in b.tg.sent[0][1] and "last 7 day(s)" in b.tg.sent[0][1]
     assert b.tg.sent[1][1] == "Nothing found"
+
+
+def test_queued(node):
+    b = make_bot()
+    b.gh.queued_prs = lambda repo: [node(queued="2026-07-10T00:30:00Z"), node(number=2, files=["docs/x.md"], queued="2026-07-10T00:40:00Z")]
+    b.handle(msg(42, "/queued"))
+    assert "x/y" in b.tg.sent[0][1] and "merge queue" in b.tg.sent[0][1]
+    assert "https://github.com/x/y/pull/1" in b.tg.sent[1][1]
+    assert b.tg.sent[2][1] == "Search finished. Processed 2 PRs"
+
+    b.gh.queued_prs = lambda repo: []
+    b.handle(msg(42, "/queued"))
+    assert b.tg.sent[4][1] == "Nothing found"
 
 
 def test_check(node):

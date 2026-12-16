@@ -27,6 +27,7 @@ def make_watcher(monkeypatch):
     w.tg = FakeTG()
     w.boot = github._parse_ts("2026-07-01T00:00:00Z")
     w.gh.open_prs = lambda repo, cutoff, **kwargs: []
+    w.gh.queued_prs = lambda repo, cutoff, **kwargs: []
     w.gh.merged_prs = lambda repo, cutoff, **kwargs: []
     w.gh.closed_prs = lambda repo, cutoff, **kwargs: []
     return w
@@ -75,6 +76,7 @@ def test_matched_components(node):
 
 @pytest.mark.parametrize("method, extra, event", [
     ("open_prs", {}, "🔴 New"),
+    ("queued_prs", {"queued": "2026-07-10T00:30:00Z"}, "🟡 Queued"),
     ("merged_prs", {"merged": "2026-07-10T00:30:00Z"}, "🟣 Merged"),
     ("closed_prs", {"closed": "2026-07-10T00:30:00Z"}, "🟢 Closed"),
 ])
