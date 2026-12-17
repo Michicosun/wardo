@@ -111,6 +111,23 @@ def test_round_notifies_matched_pr_once(node, monkeypatch, method, extra, event)
     assert ("Merge ETA" in texts[0]) == (method == "queued_prs")
 
 
+@pytest.mark.parametrize("method, field, event", [
+    ("queued_prs", "queued", "🟡 Queued"),
+    ("closed_prs", "closed", "🟢 Closed"),
+])
+def test_round_notifies_again_when_event_repeats(node, monkeypatch, method, field, event):
+    w = make_watcher(monkeypatch)
+    first = [node(number=7, **{field: "2026-07-10T00:30:00Z"})]
+    second = [node(number=7, **{field: "2026-07-10T00:45:00Z"})]
+
+    for prs in (first, first, second, second):
+        setattr(w.gh, method, lambda repo, cutoff, **kwargs: prs)
+        w._round()
+
+    texts = [t for _, t in w.tg.sent]
+    assert len(texts) == 2 and all("pull/7" in t and t.startswith(f"{event}\n") for t in texts)
+
+
 def test_round_skips_merge_queue_when_disabled(node, monkeypatch):
     w = make_watcher(monkeypatch)
     monkeypatch.setattr(w.repos[0], "merge_queue", False)

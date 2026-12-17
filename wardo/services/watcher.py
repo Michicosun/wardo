@@ -52,10 +52,10 @@ class Watcher:
 
     def _notify(self, r, prs, seen, event_ts, message):
         for pr in prs:
-            if pr.number in seen:
+            ts = event_ts(pr)
+            if seen.get(pr.number) == ts:
                 continue
 
-            ts = event_ts(pr)
             seen[pr.number] = ts
 
             if ts <= self.boot or not utils.is_pr_matched(pr, r):
