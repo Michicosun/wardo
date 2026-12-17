@@ -31,6 +31,14 @@ def _matches_glob(pattern: str, value: str) -> bool:
     return False
 
 
+def _format_eta(eta: datetime.timedelta | None) -> str:
+    if eta is None:
+        return "unknown"
+
+    hours, minutes = divmod(max(round(eta.total_seconds() / 60), 1), 60)
+    return f"~{hours}h {minutes}m" if hours else f"~{minutes}m"
+
+
 def now() -> datetime.datetime:
     return datetime.datetime.now(datetime.timezone.utc)
 
@@ -40,6 +48,14 @@ def pr_message(pr: github.PRInfo, repo: str, components: list[str]) -> str:
             f"<b>Repository:</b> {repo}\n"
             f"<b>Author:</b> {html.escape(pr.author)}\n"
             f"<b>Components:</b> {html.escape(', '.join(components))}")
+
+
+def queued_pr_message(pr: github.PRInfo, repo: str, components: list[str]) -> str:
+    return (f"{_pr_link(pr)}\n"
+            f"<b>Repository:</b> {repo}\n"
+            f"<b>Author:</b> {html.escape(pr.author)}\n"
+            f"<b>Components:</b> {html.escape(', '.join(components))}\n"
+            f"<b>Merge ETA:</b> {_format_eta(pr.merge_eta)}")
 
 
 def is_pr_watched(pr: github.PRInfo, watched: list[str]) -> bool:

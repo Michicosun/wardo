@@ -37,7 +37,7 @@ class Console:
         self.watcher_bot = watcher_bot
         self.pinger_bot = pinger_bot
 
-    def _stream_prs(self, chat_id, header, prs, repo):
+    def _stream_prs(self, chat_id, header, prs, repo, message):
         self.tg.send(chat_id, header)
 
         found = processed = 0
@@ -50,7 +50,7 @@ class Console:
                 continue
 
             found += 1
-            self.tg.send(chat_id, utils.pr_message(pr, repo.repo, utils.matched_components(pr, repo.components)))
+            self.tg.send(chat_id, message(pr, repo.repo, utils.matched_components(pr, repo.components)))
 
         if not found:
             self.tg.send(chat_id, "Nothing found")
@@ -100,26 +100,26 @@ class Console:
         cutoff = utils.now() - datetime.timedelta(days=days)
         for r in self.repos:
             header = f"<b>{r.repo}</b> — open PRs in watched paths created in the last {days} day(s):"
-            self._stream_prs(chat_id, header, self.gh.open_prs(r.repo, cutoff), r)
+            self._stream_prs(chat_id, header, self.gh.open_prs(r.repo, cutoff), r, utils.pr_message)
 
     def cmd_queued(self, chat_id: int) -> None:
         for r in self.repos:
             header = f"<b>{r.repo}</b> — PRs in watched paths currently in the merge queue:"
-            self._stream_prs(chat_id, header, self.gh.queued_prs(r.repo), r)
+            self._stream_prs(chat_id, header, self.gh.queued_prs(r.repo), r, utils.queued_pr_message)
 
     def cmd_merged(self, chat_id: int, arg: str) -> None:
         days = _parse_days(arg)
         cutoff = utils.now() - datetime.timedelta(days=days)
         for r in self.repos:
             header = f"<b>{r.repo}</b> — PRs merged in watched paths in the last {days} day(s):"
-            self._stream_prs(chat_id, header, self.gh.merged_prs(r.repo, cutoff), r)
+            self._stream_prs(chat_id, header, self.gh.merged_prs(r.repo, cutoff), r, utils.pr_message)
 
     def cmd_closed(self, chat_id: int, arg: str) -> None:
         days = _parse_days(arg)
         cutoff = utils.now() - datetime.timedelta(days=days)
         for r in self.repos:
             header = f"<b>{r.repo}</b> — PRs closed without merge in watched paths in the last {days} day(s):"
-            self._stream_prs(chat_id, header, self.gh.closed_prs(r.repo, cutoff), r)
+            self._stream_prs(chat_id, header, self.gh.closed_prs(r.repo, cutoff), r, utils.pr_message)
 
     def cmd_check(self, chat_id: int, arg: str) -> None:
         ref = re.search(r"github\.com/([^/\s]+)/([^/\s]+)/pull/(\d+)", arg)

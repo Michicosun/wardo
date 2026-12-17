@@ -11,7 +11,7 @@ log = logging.getLogger("wardo.github")
 
 PR_FIELDS = """
       number title url createdAt updatedAt closedAt mergedAt
-      mergeQueueEntry { enqueuedAt }
+      mergeQueueEntry { enqueuedAt estimatedTimeToMerge }
       author { login }
       labels(first: 100) { nodes { name } }
       files(first: 100) { nodes { path } }
@@ -48,6 +48,7 @@ class PRInfo:
     closed_at: datetime.datetime | None
     merged_at: datetime.datetime | None
     queued_at: datetime.datetime | None
+    merge_eta: datetime.timedelta | None
     files: list[str]
     labels: list[str]
 
@@ -71,6 +72,7 @@ def _parse_pr(node: dict[str, Any]) -> PRInfo:
         closed_at=_parse_ts(node["closedAt"]) if node["closedAt"] else None,
         merged_at=_parse_ts(node["mergedAt"]) if node["mergedAt"] else None,
         queued_at=_parse_ts(node["mergeQueueEntry"]["enqueuedAt"]) if node["mergeQueueEntry"] else None,
+        merge_eta=datetime.timedelta(seconds=node["mergeQueueEntry"]["estimatedTimeToMerge"]) if node["mergeQueueEntry"] and node["mergeQueueEntry"]["estimatedTimeToMerge"] is not None else None,
         files=[f["path"] for f in node["files"]["nodes"]],
         labels=[l["name"] for l in node["labels"]["nodes"]],
     )
