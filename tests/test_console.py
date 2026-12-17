@@ -92,12 +92,12 @@ def test_parse_days():
 def test_open(node):
     b = make_bot()
     seen = {}
-    b.gh.open_prs = lambda repo, cutoff: seen.setdefault("cutoff", cutoff) and [node()]
+    b.gh.open_prs = lambda repo, cutoff: seen.setdefault("cutoff", cutoff) and [node(queued="2026-07-10T00:30:00Z", eta=600)]
     b.handle(msg(42, "/open"))
     assert (utils.now() - seen["cutoff"]).days == 1
     header, row = b.tg.sent[0][1], b.tg.sent[1][1]
     assert "x/y" in header and "last 1 day(s)" in header
-    assert "alice" in row and "https://github.com/x/y/pull/1" in row
+    assert "alice" in row and "https://github.com/x/y/pull/1" in row and "Merge ETA" not in row
     assert b.tg.sent[2][1] == "Search finished. Processed 1 PRs"
 
     seen.clear()
@@ -124,10 +124,10 @@ def test_merged_and_closed(node, cmd, method, phrase):
 
 def test_queued(node):
     b = make_bot()
-    b.gh.queued_prs = lambda repo: [node(queued="2026-07-10T00:30:00Z"), node(number=2, files=["docs/x.md"], queued="2026-07-10T00:40:00Z")]
+    b.gh.queued_prs = lambda repo: [node(queued="2026-07-10T00:30:00Z", eta=7598), node(number=2, files=["docs/x.md"], queued="2026-07-10T00:40:00Z")]
     b.handle(msg(42, "/queued"))
     assert "x/y" in b.tg.sent[0][1] and "merge queue" in b.tg.sent[0][1]
-    assert "https://github.com/x/y/pull/1" in b.tg.sent[1][1]
+    assert "https://github.com/x/y/pull/1" in b.tg.sent[1][1] and "<b>Merge ETA:</b> ~2h 7m" in b.tg.sent[1][1]
     assert b.tg.sent[2][1] == "Search finished. Processed 2 PRs"
 
     b.gh.queued_prs = lambda repo: []

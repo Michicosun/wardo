@@ -82,11 +82,16 @@ def test_parse_pr():
     assert pr.author == "ghost"
     assert pr.merged_at is None
     assert pr.queued_at is None
+    assert pr.merge_eta is None
     assert pr.files == ["src/a.py"]
     assert pr.labels == ["pr-bugfix"]
 
-    queued = github._parse_pr({**RAW_PR, "mergeQueueEntry": {"enqueuedAt": "2026-07-10T02:00:00Z"}})
+    queued = github._parse_pr({**RAW_PR, "mergeQueueEntry": {"enqueuedAt": "2026-07-10T02:00:00Z", "estimatedTimeToMerge": None}})
     assert queued.queued_at == github._parse_ts("2026-07-10T02:00:00Z")
+    assert queued.merge_eta is None
+
+    estimated = github._parse_pr({**RAW_PR, "mergeQueueEntry": {"enqueuedAt": "2026-07-10T02:00:00Z", "estimatedTimeToMerge": 7598}})
+    assert estimated.merge_eta.total_seconds() == 7598
 
 
 def test_pr_fetch():

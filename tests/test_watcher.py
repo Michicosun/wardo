@@ -65,6 +65,24 @@ def test_is_pr_matched(node):
     assert utils.is_pr_matched(node(files=["src/Coordination/K.cpp"], labels=["pr-sync-upstream"]), globs)
 
 
+@pytest.mark.parametrize("eta, expected", [
+    (7598, "~2h 7m"),
+    (3600, "~1h 0m"),
+    (1238, "~21m"),
+    (20, "~1m"),
+    (0, "~1m"),
+    (None, "unknown"),
+])
+def test_queued_pr_message_shows_merge_eta(node, eta, expected):
+    text = utils.queued_pr_message(node(queued="2026-07-10T00:30:00Z", eta=eta), "x/y", ["core"])
+    assert text.endswith(f"<b>Components:</b> core\n<b>Merge ETA:</b> {expected}")
+
+
+def test_pr_message_has_no_merge_eta(node):
+    text = utils.pr_message(node(queued="2026-07-10T00:30:00Z", eta=600), "x/y", ["core"])
+    assert "Merge ETA" not in text and text.endswith("<b>Components:</b> core")
+
+
 def test_matched_components(node):
     components = [config.Component(name="core", paths=["src/"]),
                   config.Component(name="docs", paths=["docs/"]),
@@ -76,7 +94,7 @@ def test_matched_components(node):
 
 @pytest.mark.parametrize("method, extra, event", [
     ("open_prs", {}, "🔴 New"),
-    ("queued_prs", {"queued": "2026-07-10T00:30:00Z"}, "🟡 Queued"),
+    ("queued_prs", {"queued": "2026-07-10T00:30:00Z", "eta": 600}, "🟡 Queued"),
     ("merged_prs", {"merged": "2026-07-10T00:30:00Z"}, "🟣 Merged"),
     ("closed_prs", {"closed": "2026-07-10T00:30:00Z"}, "🟢 Closed"),
 ])
@@ -89,7 +107,8 @@ def test_round_notifies_matched_pr_once(node, monkeypatch, method, extra, event)
     w._round()
 
     texts = [t for _, t in w.tg.sent]
-    assert len(texts) == 1 and "pull/7" in texts[0] and event in texts[0]
+    assert len(texts) == 1 and "pull/7" in texts[0] and texts[0].startswith(f"{event}\n")
+    assert ("Merge ETA" in texts[0]) == (method == "queued_prs")
 
 
 def test_round_skips_merge_queue_when_disabled(node, monkeypatch):
